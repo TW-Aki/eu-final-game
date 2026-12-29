@@ -44,7 +44,7 @@ python ace_src/build.py
 
 - 將合法授權的 `.glb` 放入 `models/` 目錄即可自動替換內建 Low-Poly 機體模型（檔案不存在或以 `file:///` 開啟時會自動退回內建模型，不影響遊玩）：
   - 玩家／友軍：`models/mig29.glb`（已接入，玩家 MiG-29 與友軍僚機共用）、`models/su27.glb`（已接入）、`models/f16.glb`（已接入）、`models/rafale.glb`（已接入）
-  - 敵方空中單位：`models/su30.glb`（已接入，Su-30 護航機）、`models/su35.glb`、`models/il76.glb`（已接入，Il-76 運輸機）
+  - 敵方空中單位：`models/su30.glb`（已接入，Su-30 護航機）、`models/su35.glb`（已接入，以 Su-30SM "45 Blue" 作為王牌敵機模型）、`models/il76.glb`（已接入，Il-76 運輸機）
   - 共用飛彈：`models/missile.glb`（已接入，全陣營發射飛彈共用）
 - 預設會自動置中、縮放並將 Sketchfab 常見的 `+Z` 機頭朝向旋轉 `180°` 對齊遊戲 `-Z` 方向；同型敵機共用單次下載快取。
 - 本機預覽外部 `.glb` 建議使用簡易 HTTP 伺服器：
@@ -62,3 +62,4 @@ python ace_src/build.py
 - `models/missile.glb`：改編壓縮自 [AIM-120C AMRAAM](https://sketchfab.com/3d-models/aim-120c-amraam-838fa923340a4d108e05c99bf0146ff6) by **Jeyhun1985**（Sketchfab），採用 **CC-BY-4.0** 授權。
 - `models/il76.glb`：改編壓縮自 [IL-76](https://sketchfab.com/3d-models/il-76-7827dd2d5d0b479ea4f46bf67c279d6c) by **mamont nikita**（Sketchfab），採用 **CC-BY-4.0** 授權。
 - `models/f16.glb`：改編壓縮自 [F-16C BLK 52 SEAD Loadout](https://sketchfab.com/3d-models/f-16c-blk-52-sead-loadout-f0092ec4cb05448eafa5d7d8a27f5c78) by **billsnavycareer**（Sketchfab），採用 **CC-BY-4.0** 授權。
+- `models/su35.glb`：改編壓縮自 [Russian Su-30SM "45 Blue"](https://sketchfab.com/3d-models/russian-su-30sm-45-blue-8dc883ebe3c84da3834f10aae5d58386) by **42manako**（Sketchfab），採用 **CC-BY-4.0** 授權（用作王牌敵機模型）。

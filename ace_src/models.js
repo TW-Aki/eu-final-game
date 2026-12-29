@@ -74,7 +74,11 @@ const EXTERNAL_ENEMY_MODELS = {
     nozzles: [[-0.82, -0.83, 5.75], [0.82, -0.83, 5.75]],
     flameScaleXZ: 0.8
   },
-  ACE:   { url: 'models/su35.glb', targetLen: 14.5, rotY: Math.PI },
+  ACE:   {
+    url: 'models/su35.glb', targetLen: 14.5, rotY: Math.PI,
+    nozzles: [[-0.77, -0.92, 6.07], [0.77, -0.92, 6.07]],
+    flameScaleXZ: 0.8
+  },
   TRANS: { url: 'models/il76.glb', targetLen: 30.0, rotY: 0 }
 };
 const EXTERNAL_MISSILE_MODEL = { url: 'models/missile.glb', targetLen: 4.2, rotY: 0 };
