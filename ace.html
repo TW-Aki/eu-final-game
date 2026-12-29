@@ -196,12 +196,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
           <button class="btn diffBtn" data-k="hard" onclick="pickDiff('hard')">🔴 困難</button>
         </div>
         <div class="sm" id="diffHint" style="color:#ffd54a;margin-top:4px"></div>
-        <h2>飛控模式</h2>
-        <div class="rowBtns">
-          <button class="btn fmBtn" data-m="standard" onclick="pickFlightMode('standard')">標準（戰雷滑鼠）</button>
-          <button class="btn fmBtn" data-m="expert" onclick="pickFlightMode('expert')">專家（360° 自由）</button>
-        </div>
-        <div class="sm" id="fmHint" style="margin-top:4px"></div>
         <h2>裝置與操作</h2>
         <div class="sm" id="deviceInfo" style="color:#4dff91"></div>
         <div class="sm" style="margin-top:6px">紅框 <b>TGT</b> 為必打主線目標；綠框為次要地面目標（64km 車隊/坦克）。桌機按 <b>P</b> 暫停並解鎖滑鼠。</div>
@@ -804,7 +798,7 @@ const Cutscene = {
 };
 
 
-/* ============ 核心引擎: 機庫整備、雙飛控、手動鎖定、多武器、M1 戰場 ============ */
+/* ============ 核心引擎: 機庫整備、滑鼠飛控、手動鎖定、多武器、M1 戰場 ============ */
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -826,7 +820,6 @@ try {
 let selAc = 'mig29';
 let selParts = [];
 let diffKey = 'normal';
-let flightMode = 'standard'; // 'standard' | 'expert'
 
 // 裝置偵測
 function detectMobileDevice() {
@@ -910,7 +903,6 @@ function togglePart(id) {
   AudioSys.init(); AudioSys.playSwitch(); renderHangar();
 }
 function pickDiff(k) { diffKey = k; renderHangar(); }
-function pickFlightMode(m) { flightMode = m; renderHangar(); }
 function toggleCtrlMode() {
   mobileMode = !mobileMode;
   applyCtrlMode();
@@ -919,7 +911,8 @@ function toggleCtrlMode() {
 function applyCtrlMode() {
   $('mobileCtrl').style.display = (mobileMode && running) ? 'block' : 'none';
   $('ctrlHint').style.display = mobileMode ? 'none' : 'block';
-  $('aimDot').style.display = (!mobileMode && running && flightMode === 'standard') ? 'block' : 'none';
+  $('ctrlHint').textContent = '滑鼠引導 · 左鍵機砲 · 右鍵/空白鍵發射 · Q 切武 · Tab 換目標/長按追視 · W/S 加減速(轉彎按S高G) · F 干擾 · P 暫停';
+  $('aimDot').style.display = (!mobileMode && running) ? 'block' : 'none';
   $('c').style.cursor = (!mobileMode && running) ? 'none' : 'default';
   $('btnMode').textContent = mobileMode ? '模式:觸控' : '模式:桌機';
 }
@@ -958,11 +951,9 @@ function renderHangar() {
     return `<button class="partBtn${on ? ' sel' : ''}" onclick="togglePart('${p.id}')" ${dis ? 'disabled' : ''}><b>${on ? '✔ ' : ''}${p.name}</b><br><span class="sm">${p.desc}</span></button>`;
   }).join('');
 
-  // 難度 / 飛控模式 / 裝置
+  // 難度 / 裝置
   document.querySelectorAll('.diffBtn').forEach(b => b.classList.toggle('sel', b.dataset.k === diffKey));
   $('diffHint').textContent = `目前難度：${DIFFS[diffKey].n}`;
-  document.querySelectorAll('.fmBtn').forEach(b => b.classList.toggle('sel', b.dataset.m === flightMode));
-  $('fmHint').textContent = flightMode === 'standard' ? '標準模式：戰雷滑鼠引導（防翻轉上限 ±65°，新手友善）' : '專家模式：全自由 3D 四元數飛控（360° 垂直迴環＋A/D 手動滾轉）';
   $('deviceInfo').innerHTML = `🔍 自動偵測主機：<b>${detectedMobile ? '移動端裝置' : '桌機裝置'}</b> → <b>${mobileMode ? '觸控搖桿介面' : '桌機滑鼠鍵盤'}</b> <button class="btn smBtn" onclick="toggleCtrlMode()">手動切換</button>`;
 }
 
@@ -979,7 +970,6 @@ let inputsBound = false;
 const P = {
   pos: new THREE.Vector3(0, 220, 1250),
   yaw: 0, pitch: 0, roll: 0,
-  quat: null,
   speed: 112, hp: 100, maxHp: 100,
   gunCd: 0, flareCd: 0, flareActive: 0,
   sonicFx: 0, trailCd: 0, stallWarn: false, highG: false
@@ -1001,11 +991,10 @@ function forwardFromEuler(yaw, pitch) {
   return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).normalize();
 }
 function getFwd() {
-  if (flightMode === 'expert' && P.quat) return new THREE.Vector3(0, 0, -1).applyQuaternion(P.quat).normalize();
   return forwardFromEuler(P.yaw, P.pitch);
 }
 function getAimDir() {
-  if (!mobileMode && flightMode === 'standard') return forwardFromEuler(IN.aimYaw, IN.aimPitch);
+  if (!mobileMode) return forwardFromEuler(IN.aimYaw, IN.aimPitch);
   return getFwd();
 }
 function getCurSlot() { return weaponSlots[curWepIdx]; }
@@ -1265,13 +1254,6 @@ function bindInputs() {
   inputsBound = true;
   window.addEventListener('mousemove', e => {
     if (mobileMode || !running || paused) return;
-    if (flightMode === 'expert') {
-      if (document.pointerLockElement === $('c')) {
-        IN.mx = clamp(e.movementX * 0.035, -1, 1);
-        IN.my = clamp(e.movementY * 0.035, -1, 1);
-      }
-      return;
-    }
     if (document.pointerLockElement === $('c')) {
       IN.aimYaw -= e.movementX * 0.0028;
       IN.aimPitch = clamp(IN.aimPitch - e.movementY * 0.0024, -1.13, 1.13);
@@ -1376,7 +1358,6 @@ function launchMission() {
   AudioSys.init();
   activeStats = computeEffectiveStats(selAc, selParts);
   P.pos.set(0, 220, 1250); P.yaw = 0; P.pitch = 0; P.roll = 0;
-  P.quat = new THREE.Quaternion();
   P.speed = activeStats.cruiseSpd; P.hp = activeStats.hp; P.maxHp = activeStats.hp;
   P.gunCd = 0; P.flareCd = 0; P.flareActive = 0; P.sonicFx = 0;
   IN.aimYaw = 0; IN.aimPitch = 0; IN.mx = 0; IN.my = 0;
@@ -1416,61 +1397,35 @@ function update(dt) {
   }
   if (radioTimer > 0) { radioTimer -= dt; if (radioTimer <= 0) $('radio').style.display = 'none'; }
 
-  // 飛控更新 (標準模式 vs 專家 360° 四元數模式)
+  // 飛控更新 (戰雷滑鼠引導 / 手機搖桿)
   const prevSpd = P.speed;
   const cf = getCornerFactor(P.speed, activeStats);
   const braking = IN.down || IN.brake;
-  let turnMag = 0, rollMag = 0, pitchSin = 0;
-
-  if (flightMode === 'expert') {
-    const q = P.quat;
-    const pCmd = mobileMode ? IN.jy : IN.my;
-    const rCmd = (mobileMode ? -IN.jx : -IN.mx) + (IN.rollL ? 1 : 0) + (IN.rollR ? -1 : 0);
-    P.highG = braking && (Math.abs(pCmd) > 0.1 || Math.abs(rCmd) > 0.1);
+  const prevYaw = P.yaw, prevPitch = P.pitch, prevRoll = P.roll;
+  if (mobileMode) {
+    P.highG = braking && (Math.abs(IN.jx) > 0.1 || Math.abs(IN.jy) > 0.1);
     const hg = P.highG ? 1.42 : 1.0;
-    const qP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -pCmd * activeStats.turn * cf * hg * dt);
-    const qR = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), rCmd * activeStats.roll * dt);
-    q.multiply(qR).multiply(qP).normalize();
-    const fwdE = getFwd();
-    pitchSin = fwdE.y;
-    turnMag = Math.abs(pCmd) * activeStats.turn * hg;
-    rollMag = Math.abs(rCmd) * activeStats.roll;
-    if (IN.mx) IN.mx *= 0.85; if (IN.my) IN.my *= 0.85;
-    const eul = new THREE.Euler().setFromQuaternion(q, 'YXZ');
-    P.yaw = eul.y; P.pitch = eul.x; P.roll = eul.z;
-    // 防墜地拉起
-    if (P.pos.y < 38 && fwdE.y < 0) {
-      P.pos.y = 38;
-      q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 1.2 * dt)).normalize();
-    }
-    jetModel.group.quaternion.copy(q);
+    P.yaw -= IN.jx * activeStats.turn * cf * hg * dt;
+    P.pitch = clamp(P.pitch - IN.jy * activeStats.turn * 0.78 * cf * hg * dt, -1.13, 1.13);
+    P.roll += (-IN.jx * 0.95 - P.roll) * Math.min(1, dt * 6);
   } else {
-    const prevYaw = P.yaw, prevPitch = P.pitch, prevRoll = P.roll;
-    if (mobileMode) {
-      P.highG = braking && (Math.abs(IN.jx) > 0.1 || Math.abs(IN.jy) > 0.1);
-      const hg = P.highG ? 1.42 : 1.0;
-      P.yaw -= IN.jx * activeStats.turn * cf * hg * dt;
-      P.pitch = clamp(P.pitch - IN.jy * activeStats.turn * 0.78 * cf * hg * dt, -1.13, 1.13);
-      P.roll += (-IN.jx * 0.95 - P.roll) * Math.min(1, dt * 6);
-    } else {
-      let dy = IN.aimYaw - P.yaw;
-      while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      const dp = IN.aimPitch - P.pitch;
-      P.highG = braking && (Math.abs(dy) > 0.08 || Math.abs(dp) > 0.08);
-      const hg = P.highG ? 1.42 : 1.0;
-      const lim = activeStats.turn * cf * hg;
-      P.yaw += clamp(dy * 4.5, -lim, lim) * dt;
-      P.pitch = clamp(P.pitch + clamp(dp * 4.5, -lim * 0.85, lim * 0.85) * dt, -1.13, 1.13);
-      const targetRoll = clamp(dy * 1.4, -1.1, 1.1) + (IN.rollL ? 0.5 : 0) + (IN.rollR ? -0.5 : 0);
-      P.roll += (targetRoll - P.roll) * Math.min(1, dt * 6);
-    }
-    turnMag = (Math.abs(P.yaw - prevYaw) + Math.abs(P.pitch - prevPitch)) / dt;
-    rollMag = Math.abs(P.roll - prevRoll) / dt;
-    pitchSin = Math.sin(P.pitch);
-    if (P.pos.y < 38) { P.pos.y = 38; if (P.pitch < 0) P.pitch = 0.16; if (IN.aimPitch < 0) IN.aimPitch = 0.16; }
-    jetModel.group.rotation.order = 'YXZ';
-    jetModel.group.rotation.set(P.pitch, P.yaw, P.roll);
+    let dy = IN.aimYaw - P.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    const dp = IN.aimPitch - P.pitch;
+    P.highG = braking && (Math.abs(dy) > 0.08 || Math.abs(dp) > 0.08);
+    const hg = P.highG ? 1.42 : 1.0;
+    const lim = activeStats.turn * cf * hg;
+    P.yaw += clamp(dy * 4.5, -lim, lim) * dt;
+    P.pitch = clamp(P.pitch + clamp(dp * 4.5, -lim * 0.85, lim * 0.85) * dt, -1.13, 1.13);
+    const targetRoll = clamp(dy * 1.4, -1.1, 1.1) + (IN.rollL ? 0.5 : 0) + (IN.rollR ? -0.5 : 0);
+    P.roll += (targetRoll - P.roll) * Math.min(1, dt * 6);
   }
+  const turnMag = (Math.abs(P.yaw - prevYaw) + Math.abs(P.pitch - prevPitch)) / dt;
+  const rollMag = Math.abs(P.roll - prevRoll) / dt;
+  const pitchSin = Math.sin(P.pitch);
+  if (P.pos.y < 38) { P.pos.y = 38; if (P.pitch < 0) P.pitch = 0.16; if (IN.aimPitch < 0) IN.aimPitch = 0.16; }
+  jetModel.group.rotation.order = 'YXZ';
+  jetModel.group.rotation.set(P.pitch, P.yaw, P.roll);
 
   // 推力 + 能量機動 + 軟失速 (<400 km/h)
   if (IN.up || IN.boost) P.speed += (activeStats.maxSpd - P.speed) * activeStats.accel * dt;
@@ -1482,7 +1437,7 @@ function update(dt) {
 
   P.stallWarn = P.speed < 40; // < 400 km/h
   if (P.stallWarn) {
-    if (flightMode === 'standard') P.pitch = Math.max(-1.13, P.pitch - 0.32 * dt);
+    P.pitch = Math.max(-1.13, P.pitch - 0.32 * dt);
     if (Math.floor(elapsed * 3) !== Math.floor((elapsed - dt) * 3)) AudioSys.playStall();
   }
   $('stallWarn').style.display = P.stallWarn ? 'block' : 'none';
@@ -1492,8 +1447,7 @@ function update(dt) {
   P.pos.addScaledVector(fwd, P.speed * dt);
   if (P.pos.y > 1050) P.pos.y = 1050;
   if (Math.abs(P.pos.x) > 3200 || Math.abs(P.pos.z) > 3200) {
-    if (flightMode === 'standard') { P.yaw += Math.PI * 0.7 * dt; IN.aimYaw = P.yaw; }
-    else P.pos.multiplyScalar(0.99);
+    P.yaw += Math.PI * 0.7 * dt; IN.aimYaw = P.yaw;
     showRadio('AWACS 布魯塞爾-1', '警告！接近空域邊界，正在導引返航。', true);
   }
   jetModel.group.position.copy(P.pos);
@@ -1531,14 +1485,14 @@ function update(dt) {
 
   // 追尾攝影機 + 目標追視鏡頭 (長按 Tab 或 C)
   const focusActive = (focusKey || (tabHeld && performance.now() - tabDownT >= 240)) && primaryTgt && enemies.includes(primaryTgt);
-  const upVec = flightMode === 'expert' && P.quat ? new THREE.Vector3(0, 1, 0).applyQuaternion(P.quat) : new THREE.Vector3(0, 1, 0);
+  const upVec = new THREE.Vector3(0, 1, 0);
   const camDir = focusActive
     ? primaryTgt.mesh.position.clone().sub(P.pos).normalize()
-    : (mobileMode || flightMode === 'expert') ? fwd : fwd.clone().lerp(forwardFromEuler(IN.aimYaw, IN.aimPitch), 0.42).normalize();
+    : mobileMode ? fwd : fwd.clone().lerp(forwardFromEuler(IN.aimYaw, IN.aimPitch), 0.42).normalize();
   const camPos = P.pos.clone().addScaledVector(fwd, -25).addScaledVector(upVec, 6.8);
   if (camPos.y < 14) camPos.y = 14;
   camera.position.lerp(camPos, Math.min(1, dt * 10));
-  camera.up.lerp(focusActive ? new THREE.Vector3(0, 1, 0) : upVec, Math.min(1, dt * 7));
+  camera.up.lerp(upVec, Math.min(1, dt * 7));
   camera.lookAt(focusActive ? primaryTgt.mesh.position : P.pos.clone().addScaledVector(camDir, 45));
   const targetFov = P.speed > 122.5 ? 74 : 65;
   camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4);
@@ -1775,7 +1729,7 @@ function updateHUD() {
   const w = window.innerWidth, h = window.innerHeight, fwd = getFwd();
   const np = P.pos.clone().addScaledVector(fwd, 800).project(camera);
   if (np.z <= 1) { $('crosshair').style.left = ((np.x * 0.5 + 0.5) * w) + 'px'; $('crosshair').style.top = ((-np.y * 0.5 + 0.5) * h) + 'px'; }
-  if (!mobileMode && flightMode === 'standard') {
+  if (!mobileMode) {
     const ap = P.pos.clone().addScaledVector(forwardFromEuler(IN.aimYaw, IN.aimPitch), 800).project(camera);
     if (ap.z <= 1) { $('aimDot').style.left = clamp((ap.x * 0.5 + 0.5) * w, 16, w - 16) + 'px'; $('aimDot').style.top = clamp((-ap.y * 0.5 + 0.5) * h, 16, h - 16) + 'px'; }
     $('aimDot').style.display = 'block';
