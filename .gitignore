@@ -1,0 +1,10 @@
+# 保留於本機的舊策略版與備份檔（不上傳至 GitHub）
+index.html
+index_v1_backup.html
+ace_v1_backup.html
+src/
+assets/
+設計決定清單.md
+歷史事件時間表.md
+__pycache__/
+*.pyc

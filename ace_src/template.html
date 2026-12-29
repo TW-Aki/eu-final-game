@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>布魯塞爾來電：蒼穹版 · Mission 01 Demo</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050b16;color:#e6f0ff;font-family:"Microsoft JhengHei",monospace}
+#c{display:block;width:100%;height:100%;touch-action:none}
+/* 視覺特效層 */
+#gVig{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .12s;background:radial-gradient(circle,transparent 48%,rgba(0,0,0,.78) 100%)}
+#spdLines{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:repeating-conic-gradient(from 0deg,transparent 0deg 8deg,rgba(200,238,255,.12) 8deg 9deg);-webkit-mask-image:radial-gradient(circle,transparent 35%,#000 85%);mask-image:radial-gradient(circle,transparent 35%,#000 85%)}
+/* 清爽精簡軍綠 HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3}
+.hpanel{position:absolute;color:#4dff91;text-shadow:0 0 6px #00ff6655;font-size:13px;line-height:1.45}
+#tl{top:12px;left:14px}
+#tr{top:12px;right:14px;text-align:right}
+#radar{width:112px;height:112px;border:1.5px solid #4dff9188;border-radius:50%;background:#04180d99;margin-left:auto;margin-top:4px}
+#radarCanvas{width:112px;height:112px;display:block}
+#wepRack{position:fixed;bottom:14px;right:16px;width:160px;font-size:12px;color:#4dff91;text-shadow:0 0 5px #00ff6644}
+.wrow{display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:3px 7px;margin-top:3px;background:#04180daa;border:1px solid #4dff9144;border-left:3px solid #4dff9166}
+.wrow.on{border-color:#ffd54a;border-left-color:#ffd54a;color:#ffd54a;background:#1a210cbb}
+.wrow.flrrow{margin-top:6px;border-color:#4dff9188}
+.wbar{grid-column:1/3;height:3px;background:#0008;overflow:hidden}.wbar i{display:block;height:100%;background:currentColor}
+#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;pointer-events:none;opacity:.85}
+#aimDot{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #ffd54a;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 8px #ffd54a88}
+#aimDot::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#ffd54a;border-radius:50%}
+#leadDot{position:fixed;width:18px;height:18px;margin:-9px 0 0 -9px;border:1.8px dashed #ffe45c;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 6px #ffe45c88}
+#tgtArrow{position:fixed;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid #ffd54a;pointer-events:none;display:none;filter:drop-shadow(0 0 5px #ffd54a)}
+#warn,#stallWarn,#sonic,#hitMsg{position:fixed;left:50%;transform:translateX(-50%);font-weight:bold;pointer-events:none;display:none}
+#warn{top:18%;color:#ff4747;font-size:20px;text-shadow:0 0 10px #f00;animation:blink .35s infinite alternate}
+#stallWarn{top:24%;color:#ffae42;font-size:19px;text-shadow:0 0 10px #f80;animation:blink .4s infinite alternate}
+#sonic{top:30%;color:#aef2ff;font-size:19px;text-shadow:0 0 14px #5ce1ff;letter-spacing:2px}
+#hitMsg{top:38%;font-size:16px;text-shadow:0 0 8px #000}
+@keyframes blink{from{opacity:1}to{opacity:.25}}
+/* 正上方無線電通話欄 (含動態聲波) */
+#radio{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(540px,62vw);background:#071524dd;border:1px solid #4dff9166;border-left:4px solid #ffd54a;padding:6px 10px;font-size:12.5px;display:none;align-items:center;gap:10px;z-index:5;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+.wave{display:flex;align-items:center;gap:2px;height:18px;flex-shrink:0}
+.wave i{width:3px;height:6px;background:#4dff91;animation:wv .55s infinite ease-in-out alternate}
+.wave i:nth-child(2){animation-delay:.12s}.wave i:nth-child(3){animation-delay:.24s}.wave i:nth-child(4){animation-delay:.36s}
+@keyframes wv{from{height:4px}to{height:17px}}
+#radio .spk{color:#ffd54a;font-weight:bold;margin-right:6px}#radio .eu{color:#7fb3ff}
+#ctrlHint{position:fixed;bottom:10px;left:14px;color:#8ee8b0;font-size:11.5px;text-shadow:0 0 4px #000}
+/* 目標分級框 */
+#targets{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.tbox{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:1.5px solid #4dff91;font-size:10px;color:#4dff91;text-shadow:0 0 4px #000;pointer-events:auto;cursor:pointer}
+.tbox.tgt{border-color:#ff5e5e;color:#ff8a8a}
+.tbox.sec{border-color:#4dff91;color:#7dffab}
+.tbox.prim{border-width:2.5px;box-shadow:0 0 8px #ffd54a88}
+.tbox.lock{border-color:#ffd54a!important;color:#ffd54a!important;box-shadow:0 0 12px #ffd54aaa}
+.tbox.boss{width:60px;height:60px;margin:-30px 0 0 -30px}
+.tbox span{position:absolute;top:-15px;left:0;white-space:nowrap}
+.tbox i{position:absolute;bottom:-14px;left:0;font-style:normal;white-space:nowrap}
+/* 頂部功能按鈕 */
+#topBtns{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:6;display:none;gap:6px}
+#topBtns button{pointer-events:auto;background:#081629cc;border:1px solid #4dff9166;color:#4dff91;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+/* 軍事科技藍黑機庫與選單 */
+.overlay{position:fixed;inset:0;background:radial-gradient(circle at top,#102544,#040914);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
+.card{max-width:920px;width:100%;max-height:94vh;overflow:auto;background:#0a1628ee;border:1px solid #3c6fb8;border-top:3px solid #ffd54a;padding:18px 20px;box-shadow:0 0 36px #000c;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.card h1{margin:0;font-size:24px;color:#8cc0ff;letter-spacing:1px}
+.card h2{margin:12px 0 6px;font-size:13.5px;color:#ffd54a;border-bottom:1px solid #26426d;padding-bottom:3px}
+.hangarGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+@media(max-width:740px){.hangarGrid{grid-template-columns:1fr}}
+.acGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.acCard{background:#0f203a;border:1px solid #355a94;color:#e6f0ff;padding:8px;cursor:pointer;text-align:center;font-family:inherit}
+.acCard.sel{border-color:#ffd54a;background:#1a3660;box-shadow:0 0 10px #ffd54a66}
+.acCard.locked{opacity:.42;cursor:not-allowed}
+.acSvg svg{width:100%;height:58px;display:block}
+.acName{font-weight:bold;font-size:13.5px;margin-top:2px}
+.srow{display:grid;grid-template-columns:42px 1fr 28px;align-items:center;gap:6px;margin:3px 0;font-size:12px}
+.sbar{height:8px;background:#050c17;position:relative;overflow:hidden;border:1px solid #254066}
+.sbar .b{position:absolute;top:0;bottom:0;left:0;background:#5da0ff}
+.sbar .g{position:absolute;top:0;bottom:0;background:#4dff91}
+.spBadge{display:inline-block;background:#142c4f;border:1px solid #4877bd;padding:3px 7px;margin:2px 4px 2px 0;font-size:11.5px}
+.spBadge.dim{opacity:.6;border-style:dashed}
+.partGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.partBtn{background:#0f203a;border:1px solid #355a94;color:#e6f0ff;padding:6px 8px;text-align:left;cursor:pointer;font-family:inherit;font-size:12px}
+.partBtn.sel{border-color:#4dff91;background:#13382e;box-shadow:0 0 6px #4dff9155}
+.partBtn:disabled{opacity:.38;cursor:not-allowed}
+.btn{background:#1a345c;border:1px solid #4f7ec0;color:#fff;padding:8px 12px;cursor:pointer;font-family:inherit;font-size:13px}
+.btn:hover:not(:disabled){background:#274c82}
+.btn.sel{border-color:#ffd54a;background:#244472;box-shadow:0 0 8px #ffd54a77}
+.smBtn{padding:2px 8px;font-size:11.5px;margin-left:6px}
+.sm{color:#9ab4d6;font-size:11.5px}
+.rowBtns{display:flex;gap:6px;flex-wrap:wrap}
+.rowBtns .btn{flex:1}
+/* 移動端橫屏最佳化排版 */
+#rotHint{position:fixed;top:0;left:0;right:0;background:#ffd54a;color:#071224;text-align:center;font-size:12px;font-weight:bold;padding:4px;z-index:20;display:none}
+@media(orientation:portrait) and (pointer:coarse){#rotHint{display:block}}
+#mobileCtrl{position:fixed;inset:0;pointer-events:none;z-index:4;display:none}
+#joyBase{position:absolute;bottom:20px;left:20px;width:118px;height:118px;border-radius:50%;border:2px solid #4dff9166;background:#071b1266;pointer-events:auto;touch-action:none}
+#joyStick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#4dff9188;border:2px solid #d8ffe8}
+#thrPair{position:absolute;bottom:148px;left:20px;display:flex;gap:8px;pointer-events:auto}
+#thrPair .mbtn{width:56px;height:42px;border-radius:8px;font-size:11.5px}
+#mArc{position:absolute;bottom:18px;right:18px;width:210px;height:175px;pointer-events:none}
+#mArc .mbtn{position:absolute;pointer-events:auto}
+.mbtn{border-radius:50%;border:2px solid #4dff9188;background:#092116aa;color:#d8ffe8;font-family:inherit;font-size:12px;font-weight:bold;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center}
+.mbtn:active,.mbtn.on{background:#4dff9166;border-color:#fff}
+#mbGun{width:68px;height:68px;right:82px;bottom:8px}
+#mbMsl{width:74px;height:74px;right:0;bottom:14px;border-color:#ff6b6b;color:#ffd8d8}
+#mbSw{width:52px;height:52px;right:2px;bottom:98px;border-color:#ffd54a;color:#fff3c4;font-size:11px}
+#mbFlare{width:52px;height:52px;right:62px;bottom:90px;border-color:#7fd8ff;color:#d8f3ff;font-size:11px}
+#mbFocus{width:50px;height:50px;right:122px;bottom:76px;font-size:11px}
+#mbTgt{width:50px;height:50px;right:156px;bottom:18px;font-size:11px}
+</style>
+</head>
+<body>
+<div id="rotHint">📱 建議旋轉為「橫屏模式」遊玩，視野與搖桿操作更舒適</div>
+<canvas id="c"></canvas>
+<div id="gVig"></div>
+<div id="spdLines"></div>
+
+<div id="hud" style="display:none">
+  <div id="targets"></div>
+  <svg id="crosshair" viewBox="0 0 40 40">
+    <circle cx="20" cy="20" r="14" fill="none" stroke="#4dff91" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <line x1="20" y1="2" x2="20" y2="9" stroke="#4dff91" stroke-width="1.4"/>
+    <line x1="20" y1="31" x2="20" y2="38" stroke="#4dff91" stroke-width="1.4"/>
+    <line x1="2" y1="20" x2="9" y2="20" stroke="#4dff91" stroke-width="1.4"/>
+    <line x1="31" y1="20" x2="38" y2="20" stroke="#4dff91" stroke-width="1.4"/>
+    <circle cx="20" cy="20" r="1.8" fill="#4dff91"/>
+  </svg>
+  <div id="aimDot"></div>
+  <div id="leadDot"></div>
+  <div id="tgtArrow"></div>
+  <div id="warn">⚠ MISSILE ALERT · 按 F / 干擾彈</div>
+  <div id="stallWarn">⚠ STALL · 速度過低，請加速</div>
+  <div id="sonic">⚡ SONIC BOOM · 突破音障</div>
+  <div id="hitMsg"></div>
+
+  <div id="tl" class="hpanel">
+    <div>MISSION 01 · 基輔黎明</div>
+    <div>剩餘 TGT <b id="hLeft">0</b></div>
+    <div>SPEED <b id="hSpd">1120</b> km/h <small id="hMach">(M 0.91)</small></div>
+    <div>ALT <b id="hAlt">1100</b> M · HP <b id="hHp">100</b>%</div>
+  </div>
+
+  <div id="tr" class="hpanel">
+    <div>SCORE <b id="hScore">0</b> · 迷因 <b id="hMeme">0</b></div>
+    <div id="radar"><canvas id="radarCanvas" width="112" height="112"></canvas></div>
+  </div>
+
+  <div id="wepRack"></div>
+  <div id="ctrlHint">滑鼠鎖定 · 左鍵機砲 · 右鍵/空白鍵發射 · Q 切武 · Tab 換目標/長按追視 · W/S 加減速(轉彎按S高G) · F 干擾 · P 暫停</div>
+</div>
+
+<div id="radio"><div class="wave"><i></i><i></i><i></i><i></i></div><div><span class="spk" id="rSpk"></span><span id="rTxt"></span></div></div>
+
+<div id="topBtns">
+  <button id="btnPause" onclick="togglePause()">⏸ 暫停 (P)</button>
+  <button id="btnMode" onclick="toggleCtrlMode()">模式:桌機</button>
+  <button id="btnMute" onclick="toggleMute()">🔊 音效:開</button>
+</div>
+
+<div id="mobileCtrl">
+  <div id="thrPair">
+    <button class="mbtn" id="mbBoost">⚡加速</button>
+    <button class="mbtn" id="mbBrake">🔻高G</button>
+  </div>
+  <div id="joyBase"><div id="joyStick"></div></div>
+  <div id="mArc">
+    <button class="mbtn" id="mbTgt">🎯目標</button>
+    <button class="mbtn" id="mbFocus">👁盯緊</button>
+    <button class="mbtn" id="mbFlare">✨干擾</button>
+    <button class="mbtn" id="mbSw">Q 切武</button>
+    <button class="mbtn" id="mbGun">🔫機砲</button>
+    <button class="mbtn" id="mbMsl">🚀發射</button>
+  </div>
+</div>
+
+<!-- 2D 戰前機庫與簡報 -->
+<div id="menu" class="overlay">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div><h1>✈️ 布魯塞爾來電：蒼穹版</h1><div class="sm">MISSION 01 · 基輔黎明 Demo · 歐盟概論期末作業</div></div>
+      <button class="btn" id="btnShowcase" onclick="toggleShowcase()">🔓 展示全解鎖（測試全部 4 戰機）</button>
+    </div>
+
+    <div class="hangarGrid">
+      <div>
+        <h2>1. 選擇戰機（純劇情解鎖）</h2>
+        <div class="acGrid" id="acGrid"></div>
+        <h2>2. 專屬 SP 掛載（單場同時攜帶）</h2>
+        <div id="spSummary"></div>
+        <h2>3. 整備零件（最多裝備 <span id="partCount">0 / 3</span>）</h2>
+        <div class="partGrid" id="partGrid"></div>
+      </div>
+      <div>
+        <h2>戰機屬性（綠段 = 零件增益）</h2>
+        <div id="statBars"></div>
+        <h2>難度設定</h2>
+        <div class="rowBtns">
+          <button class="btn diffBtn" data-k="easy" onclick="pickDiff('easy')">🟢 簡單</button>
+          <button class="btn diffBtn" data-k="normal" onclick="pickDiff('normal')">🟡 普通</button>
+          <button class="btn diffBtn" data-k="hard" onclick="pickDiff('hard')">🔴 困難</button>
+        </div>
+        <div class="sm" id="diffHint" style="color:#ffd54a;margin-top:4px"></div>
+        <h2>飛控模式</h2>
+        <div class="rowBtns">
+          <button class="btn fmBtn" data-m="standard" onclick="pickFlightMode('standard')">標準（戰雷滑鼠）</button>
+          <button class="btn fmBtn" data-m="expert" onclick="pickFlightMode('expert')">專家（360° 自由）</button>
+        </div>
+        <div class="sm" id="fmHint" style="margin-top:4px"></div>
+        <h2>裝置與操作</h2>
+        <div class="sm" id="deviceInfo" style="color:#4dff91"></div>
+        <div class="sm" style="margin-top:6px">紅框 <b>TGT</b> 為必打主線目標；綠框為次要地面目標（64km 車隊/坦克）。桌機按 <b>P</b> 暫停並解鎖滑鼠。</div>
+        <button class="btn" style="width:100%;font-size:17px;padding:12px;margin-top:12px;background:#1e5699;border-color:#ffd54a" onclick="launchMission()">🚀 起飛攔截 (LAUNCH)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 暫停 -->
+<div id="pauseOverlay" class="overlay" style="display:none;background:#040a14cc">
+  <div class="card" style="max-width:400px;text-align:center">
+    <h1>⏸ 遊戲暫停</h1>
+    <p class="sm">滑鼠已解除鎖定，可自由移出視窗外。</p>
+    <button class="btn sel" style="width:100%;margin:4px 0" onclick="setPaused(false)">▶ 繼續飛行 (P)</button>
+    <button class="btn" style="width:100%;margin:4px 0" onclick="toggleCtrlMode()">切換桌機 / 觸控</button>
+    <button class="btn" style="width:100%;margin:4px 0" onclick="location.reload()">🔄 返回機庫</button>
+  </div>
+</div>
+
+<!-- 結算 -->
+<div id="end" class="overlay" style="display:none">
+  <div class="card" style="max-width:560px;text-align:center">
+    <h1 id="endTitle"></h1>
+    <p id="endDesc"></p>
+    <div id="endStats" style="margin:14px 0;line-height:1.9"></div>
+    <button class="btn sel" id="btnCutscene" style="width:100%;font-size:16px;padding:12px;margin-bottom:8px" onclick="playAfterActionCutscene()">🎬 播放過關 2D 歐盟戰術簡報動畫（解鎖 Su-27）</button>
+    <button class="btn" style="width:100%" onclick="backToHangar()">🔄 返回機庫</button>
+  </div>
+</div>
+
+<!-- 2D 歐盟戰術簡報過場動畫 -->
+<div id="cutscene" class="overlay" style="display:none;background:#030812">
+  <div class="card" style="max-width:800px;text-align:center">
+    <canvas id="csCanvas" width="740" height="300" style="width:100%;height:auto;border:1px solid #3c6fb8;display:block"></canvas>
+    <p id="csSub" style="min-height:42px;color:#e6f0ff;font-size:14.5px;margin:10px 0"></p>
+    <div style="display:flex;justify-content:center;gap:10px">
+      <button class="btn" onclick="Cutscene.finish()">⏭ 跳過動畫</button>
+      <button class="btn sel" id="csDoneBtn" style="display:none" onclick="Cutscene.finish()">✈ 返回機庫換裝 Su-27</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
