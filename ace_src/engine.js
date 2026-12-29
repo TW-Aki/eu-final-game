@@ -167,7 +167,7 @@ let running = false, paused = false, aceSpawned = false, lastT = 0, elapsed = 0;
 let score = 0, kills = 0, memeScore = 0, hitTimer = 0, radioTimer = 0, radioIdx = 0;
 let activeStats = null, weaponSlots = [], curWepIdx = 0;
 let primaryTgt = null, multiLocks = [], multiTimer = 0;
-let tabDownT = 0, tabHeld = false, focusKey = false, convoyCommented = false;
+let tabDownT = 0, tabHeld = false, lastTabSwitchT = -99, focusKey = false, convoyCommented = false;
 let inputsBound = false;
 
 const P = {
@@ -198,6 +198,10 @@ function getFwd() {
   if (flightMode === 'expert' && P.quat) return new THREE.Vector3(0, 0, -1).applyQuaternion(P.quat).normalize();
   return forwardFromEuler(P.yaw, P.pitch);
 }
+function getAimDir() {
+  if (!mobileMode && flightMode === 'standard') return forwardFromEuler(IN.aimYaw, IN.aimPitch);
+  return getFwd();
+}
 function getCurSlot() { return weaponSlots[curWepIdx]; }
 function getCurWeap() { return WEAPONS[getCurSlot().id]; }
 
@@ -217,16 +221,37 @@ function getCornerFactor(spd, s) {
   return Math.max(0.55, 0.55 + 0.63 * (spd / Math.max(1, s.cornerMin)));
 }
 
-/* ============ 目標選取與鎖定 (Tab 手動 / 瞬間鎖定 / 多目標不重複) ============ */
+/* ============ 目標選取與鎖定 (Tab 優先準星附近 / 連按輪切 / 瞬間鎖定 / 多目標不重複) ============ */
+function sortByCrosshair(list, weap) {
+  const aim = getAimDir();
+  const score = en => {
+    const diff = en.mesh.position.clone().sub(P.pos);
+    const dist = diff.length();
+    const dot = dist > 0.001 ? aim.dot(diff.normalize()) : 1;
+    return (1 - dot) + dist * 0.00003;
+  };
+  return list.slice().sort((a, b) => {
+    if (weap && !weap.unguided) {
+      const la = isTargetLegal(weap, a) ? 1 : 0;
+      const lb = isTargetLegal(weap, b) ? 1 : 0;
+      if (la !== lb) return lb - la;
+    }
+    return score(a) - score(b);
+  });
+}
 function selectNextTarget(onlyLegal) {
   const w = getCurWeap();
   let pool = enemies.filter(e => !onlyLegal || isTargetLegal(w, e));
   if (!pool.length) pool = enemies.slice();
   if (!pool.length) { primaryTgt = null; return; }
-  // 排序: TGT 紅框優先，其次距離
-  pool.sort((a, b) => (b.isTgt - a.isTgt) || (a.mesh.position.distanceTo(P.pos) - b.mesh.position.distanceTo(P.pos)));
-  const i = pool.indexOf(primaryTgt);
-  primaryTgt = pool[(i + 1) % pool.length];
+  pool = sortByCrosshair(pool, w);
+  if (elapsed - lastTabSwitchT > 0.6) {
+    primaryTgt = pool[0] !== primaryTgt ? pool[0] : (pool[1] || pool[0]);
+  } else {
+    const i = pool.indexOf(primaryTgt);
+    primaryTgt = pool[(i + 1) % pool.length];
+  }
+  lastTabSwitchT = elapsed;
   multiLocks = []; multiTimer = 0;
   AudioSys.playSwitch();
 }
@@ -236,8 +261,7 @@ function ensureValidTarget(forSwitch) {
   const legal = enemies.filter(e => isTargetLegal(w, e));
   const pool = legal.length ? legal : enemies;
   if (!pool.length) { primaryTgt = null; return; }
-  pool.sort((a, b) => (b.isTgt - a.isTgt) || (a.mesh.position.distanceTo(P.pos) - b.mesh.position.distanceTo(P.pos)));
-  primaryTgt = pool[0];
+  primaryTgt = sortByCrosshair(pool, w)[0];
 }
 function cycleWeapon() {
   curWepIdx = (curWepIdx + 1) % weaponSlots.length;
