@@ -61,12 +61,13 @@ const PARTS = [
 
 const DIFFS = {
   easy:   { n: '簡單', flareChance: 0,    flareCd: 99,  flares: 0, evadeStr: 0.15, mslMin: 11,  mslMax: 15,  eMslTurn: 1.6, gunEnable: false, hasAce: false },
-  normal: { n: '普通', flareChance: 0.45, flareCd: 11,  flares: 3, evadeStr: 0.65, mslMin: 7,   mslMax: 11,  eMslTurn: 2.2, gunEnable: true,  hasAce: true  },
-  hard:   { n: '困難', flareChance: 0.85, flareCd: 5.5, flares: 6, evadeStr: 1.15, mslMin: 4.5, mslMax: 7.5, eMslTurn: 2.8, gunEnable: true,  hasAce: true  }
+  normal: { n: '普通', flareChance: 0.10, flareCd: 14,  flares: 2, evadeStr: 0.65, mslMin: 7,   mslMax: 11,  eMslTurn: 2.2, gunEnable: true,  hasAce: true  },
+  hard:   { n: '困難', flareChance: 0.35, flareCd: 8.5, flares: 4, evadeStr: 1.15, mslMin: 4.5, mslMax: 7.5, eMslTurn: 2.8, gunEnable: true,  hasAce: true  }
 };
 
 const M1_RADIO = [
   { t: 2,  spk: 'AWACS 布魯塞爾-1', eu: 1, txt: '基輔幽靈，這裡是布魯塞爾一號。清除全部紅框 TGT 空中目標即可確保領空！按 Tab 切換目標、Q 切換特武。' },
+  { t: 5,  spk: '🇺🇦 藍盾-1（僚機）', eu: 1, txt: '藍盾小隊兩架 MiG-29 已進入掩護空域，基輔防空陣地同步上線！我們會幫你盯緊六點鐘方向。' },
   { t: 9,  spk: '🇩🇪 德國後勤部', eu: 1, txt: '通知：你們申請的 5000 頂頭盔已獲批准，正在填寫海關表格第 42 頁。' },
   { t: 19, spk: '🇵🇱 波蘭隊友', eu: 1, txt: '我們把幾架「報廢零件」停在邊境森林了，風吹一吹說不定就能飛起來，別問我。' },
   { t: 31, spk: '🛣 偵察頻道', eu: 0, txt: '北邊公路發現一支長達 64 公里的補給車隊卡在原地！用空地彈掃過去可以賺加分。' },

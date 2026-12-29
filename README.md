@@ -39,3 +39,26 @@
 ```bash
 python ace_src/build.py
 ```
+
+## 外部 3D 戰機模型（`.glb` 自動替換）
+
+- 將合法授權的 `.glb` 放入 `models/` 目錄即可自動替換內建 Low-Poly 機體模型（檔案不存在或以 `file:///` 開啟時會自動退回內建模型，不影響遊玩）：
+  - 玩家／友軍：`models/mig29.glb`（已接入，玩家 MiG-29 與友軍僚機共用）、`models/su27.glb`（已接入）、`models/f16.glb`（已接入）、`models/rafale.glb`（已接入）
+  - 敵方空中單位：`models/su30.glb`（已接入，Su-30 護航機）、`models/su35.glb`、`models/il76.glb`（已接入，Il-76 運輸機）
+  - 共用飛彈：`models/missile.glb`（已接入，全陣營發射飛彈共用）
+- 預設會自動置中、縮放並將 Sketchfab 常見的 `+Z` 機頭朝向旋轉 `180°` 對齊遊戲 `-Z` 方向；同型敵機共用單次下載快取。
+- 本機預覽外部 `.glb` 建議使用簡易 HTTP 伺服器：
+  ```bash
+  python -m http.server 8000
+  ```
+  接著以瀏覽器開啟 <http://localhost:8000/ace.html>。
+
+### 3D 模型授權署名（Credits）
+
+- `models/mig29.glb`：改編壓縮自 [Ghost of Kiev MiG-29](https://sketchfab.com/3d-models/ghost-of-kiev-mig-29-cf0c0d3e8494460b8e4d9c579550d656) by **42manako**（Sketchfab），採用 **CC-BY-4.0** 授權。
+- `models/su27.glb`：改編壓縮自 [Su-27SM Flanker with R-27ER/ET](https://sketchfab.com/3d-models/su-27sm-flanker-with-r-27eret-ce5ece27a0c74b289541f4d88fc92d82) by **Jeyhun1985**（Sketchfab），採用 **CC-BY-4.0** 授權。
+- `models/su30.glb`：改編壓縮自 [Su-30MK2 with R-73 and R-77](https://sketchfab.com/3d-models/su-30mk2-with-r-73-and-r-77-0e75dc4f4ec54ee4bf319d38d71c13d2) by **Jeyhun1985**（Sketchfab），採用 **CC-BY-4.0** 授權。
+- `models/rafale.glb`：改編壓縮自 [Rafale M F3-R (War Thunder) Line Of Contact](https://sketchfab.com/3d-models/rafale-m-f3-r-war-thunder-line-of-contact-d616301be3f44833a7610467836af55b) by **KojfDiscord**（Sketchfab），採用 **CC-BY-4.0** 授權。
+- `models/missile.glb`：改編壓縮自 [AIM-120C AMRAAM](https://sketchfab.com/3d-models/aim-120c-amraam-838fa923340a4d108e05c99bf0146ff6) by **Jeyhun1985**（Sketchfab），採用 **CC-BY-4.0** 授權。
+- `models/il76.glb`：改編壓縮自 [IL-76](https://sketchfab.com/3d-models/il-76-7827dd2d5d0b479ea4f46bf67c279d6c) by **mamont nikita**（Sketchfab），採用 **CC-BY-4.0** 授權。
+- `models/f16.glb`：改編壓縮自 [F-16C BLK 52 SEAD Loadout](https://sketchfab.com/3d-models/f-16c-blk-52-sead-loadout-f0092ec4cb05448eafa5d7d8a27f5c78) by **billsnavycareer**（Sketchfab），採用 **CC-BY-4.0** 授權。

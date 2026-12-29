@@ -5,95 +5,153 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>布魯塞爾來電：蒼穹版 · Mission 01 Demo</title>
 <style>
+:root{--ui:1;--menu-ui:1;--mob-ui:1}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050b16;color:#e6f0ff;font-family:"Microsoft JhengHei",monospace}
 #c{display:block;width:100%;height:100%;touch-action:none}
 /* 視覺特效層 */
 #gVig{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .12s;background:radial-gradient(circle,transparent 48%,rgba(0,0,0,.78) 100%)}
 #spdLines{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;background:repeating-conic-gradient(from 0deg,transparent 0deg 8deg,rgba(200,238,255,.12) 8deg 9deg);-webkit-mask-image:radial-gradient(circle,transparent 35%,#000 85%);mask-image:radial-gradient(circle,transparent 35%,#000 85%)}
-/* 清爽精簡軍綠 HUD */
+/* 精煉《Ace Combat 7》軍綠戰術 HUD（隨解析度 --ui 動態縮放） */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:3}
-.hpanel{position:absolute;color:#4dff91;text-shadow:0 0 6px #00ff6655;font-size:13px;line-height:1.45}
-#tl{top:12px;left:14px}
-#tr{top:12px;right:14px;text-align:right}
-#radar{width:112px;height:112px;border:1.5px solid #4dff9188;border-radius:50%;background:#04180d99;margin-left:auto;margin-top:4px}
-#radarCanvas{width:112px;height:112px;display:block}
-#wepRack{position:fixed;bottom:14px;right:16px;width:160px;font-size:12px;color:#4dff91;text-shadow:0 0 5px #00ff6644}
-.wrow{display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:3px 7px;margin-top:3px;background:#04180daa;border:1px solid #4dff9144;border-left:3px solid #4dff9166}
+.hpanel{position:absolute;color:#4dff91;text-shadow:0 0 6px #00ff6655;font-size:calc(13px * var(--ui));line-height:1.45}
+#compassBox{position:fixed;top:calc(6px * var(--ui));left:50%;transform:translateX(-50%);width:calc(320px * var(--ui));height:calc(30px * var(--ui));background:rgba(4,20,12,.55);border-bottom:1px solid #4dff9166;pointer-events:none;overflow:hidden}
+#compassCanvas{width:100%;height:100%;display:block}
+#spdTape{position:fixed;left:15%;top:50%;transform:translateY(-50%);width:calc(76px * var(--ui));height:calc(190px * var(--ui));pointer-events:none}
+#altTape{position:fixed;right:15%;top:50%;transform:translateY(-50%);width:calc(76px * var(--ui));height:calc(190px * var(--ui));pointer-events:none}
+#spdCanvas,#altCanvas{width:100%;height:100%;display:block}
+@media(max-width:860px){
+  #spdTape{left:calc(8px * var(--ui));width:calc(72px * var(--ui));height:calc(168px * var(--ui))}
+  #altTape{right:calc(8px * var(--ui));width:calc(72px * var(--ui));height:calc(168px * var(--ui))}
+  #compassBox{width:min(calc(280px * var(--ui)),62vw);height:calc(28px * var(--ui))}
+}
+body.mob #spdTape{left:calc(8px * var(--ui));width:calc(72px * var(--ui));height:calc(168px * var(--ui))}
+body.mob #altTape{right:calc(8px * var(--ui));width:calc(72px * var(--ui));height:calc(168px * var(--ui))}
+body.mob #compassBox{width:min(calc(280px * var(--ui)),62vw);height:calc(28px * var(--ui))}
+#tl{top:calc(12px * var(--ui));left:calc(14px * var(--ui));background:#04180d99;border-left:calc(3px * var(--ui)) solid #4dff91;padding:calc(5px * var(--ui)) calc(10px * var(--ui))}
+#tr{top:calc(12px * var(--ui));right:calc(14px * var(--ui));text-align:right}
+#radar{width:calc(144px * var(--ui));height:calc(144px * var(--ui));border-radius:50%;border:1.5px solid #4dff9199;background:radial-gradient(circle,#062214cc 0%,#03120bdd 100%);box-shadow:0 0 14px #00ff6622;pointer-events:auto;cursor:pointer;position:relative;margin-left:auto;margin-top:calc(4px * var(--ui));overflow:hidden}
+#radarCanvas{width:100%;height:100%;display:block}
+#radarZoomTag{position:absolute;bottom:calc(4px * var(--ui));left:50%;transform:translateX(-50%);font-size:calc(9.5px * var(--ui));letter-spacing:.6px;color:#8ef7b4;background:#03120bcc;padding:0 calc(4px * var(--ui));border-radius:2px;pointer-events:none;white-space:nowrap}
+body.mob #radar{width:calc(132px * var(--ui));height:calc(132px * var(--ui))}
+/* 右下 AC7 機體受損剪影 + 武器雙掛架整合面板 */
+#acHudPanel{position:fixed;bottom:calc(14px * var(--ui));right:calc(16px * var(--ui));display:flex;align-items:flex-end;gap:8px;pointer-events:none;transform:scale(var(--ui));transform-origin:bottom right}
+body.mob #acHudPanel{bottom:calc(185px * var(--mob-ui) + 22px);right:calc(10px * var(--ui));transform:scale(calc(var(--ui) * 0.94));transform-origin:bottom right}
+#dmgBox{width:82px;padding:6px;text-align:center;background:#04180dbb;border:1px solid #4dff9166;color:#4dff91;font-size:11px;line-height:1.25}
+#dmgSvg svg{width:68px;height:46px;display:block;margin:0 auto 2px}
+#dmgSvg polygon,#dmgSvg ellipse,#dmgSvg line{transition:fill .18s,stroke .18s}
+#dmgBox.ok{border-color:#4dff9188;color:#4dff91}
+#dmgBox.ok #dmgSvg polygon{fill:#4dff9133;stroke:#4dff91}
+#dmgBox.ok #dmgSvg ellipse{fill:#4dff9188}
+#dmgBox.ok #dmgSvg line{stroke:#4dff91}
+#dmgBox.mid{border-color:#ffd54a99;color:#ffd54a}
+#dmgBox.mid #dmgSvg polygon{fill:#ffd54a33;stroke:#ffd54a}
+#dmgBox.mid #dmgSvg ellipse{fill:#ffd54a88}
+#dmgBox.mid #dmgSvg line{stroke:#ffd54a}
+#dmgBox.crit{border-color:#ff4d4d;color:#ff6b6b;animation:blink .38s infinite alternate}
+#dmgBox.crit #dmgSvg polygon{fill:#ff4d4d44;stroke:#ff4d4d}
+#dmgBox.crit #dmgSvg ellipse{fill:#ff4d4daa}
+#dmgBox.crit #dmgSvg line{stroke:#ff4d4d}
+#wepRack{width:170px;font-size:12px;color:#4dff91;text-shadow:0 0 5px #00ff6644}
+.wrow{display:grid;grid-template-columns:1fr auto;gap:2px 6px;padding:3px 7px;margin-top:3px;background:#04180dbb;border:1px solid #4dff9144;border-left:3px solid #4dff9166}
 .wrow.on{border-color:#ffd54a;border-left-color:#ffd54a;color:#ffd54a;background:#1a210cbb}
-.wrow.flrrow{margin-top:6px;border-color:#4dff9188}
+.wrow.flrrow{margin-top:5px;border-color:#4dff9188}
+.rails{grid-column:1/3;display:flex;gap:3px}
+.rbar{flex:1;height:4px;background:#0009;border:1px solid #ffffff22;overflow:hidden}
+.rbar i{display:block;height:100%;background:currentColor}
 .wbar{grid-column:1/3;height:3px;background:#0008;overflow:hidden}.wbar i{display:block;height:100%;background:currentColor}
-#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:40px;pointer-events:none;opacity:.85}
-#aimDot{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #ffd54a;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 8px #ffd54a88}
+#crosshair{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(40px * var(--ui));height:calc(40px * var(--ui));pointer-events:none;opacity:.85}
+#hitMarker{position:fixed;left:50%;top:50%;width:calc(34px * var(--ui));height:calc(34px * var(--ui));margin:calc(-17px * var(--ui)) 0 0 calc(-17px * var(--ui));pointer-events:none;display:none}
+#mslArc{position:fixed;left:50%;top:50%;width:calc(190px * var(--ui));height:calc(190px * var(--ui));margin:calc(-95px * var(--ui)) 0 0 calc(-95px * var(--ui));pointer-events:none;display:none;filter:drop-shadow(0 0 8px #ff2b2b)}
+#aimDot{position:fixed;left:50%;top:50%;width:calc(22px * var(--ui));height:calc(22px * var(--ui));margin:calc(-11px * var(--ui)) 0 0 calc(-11px * var(--ui));border:2px solid #ffd54a;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 8px #ffd54a88}
 #aimDot::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#ffd54a;border-radius:50%}
-#leadDot{position:fixed;width:18px;height:18px;margin:-9px 0 0 -9px;border:1.8px dashed #ffe45c;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 6px #ffe45c88}
-#tgtArrow{position:fixed;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid #ffd54a;pointer-events:none;display:none;filter:drop-shadow(0 0 5px #ffd54a)}
-#warn,#stallWarn,#sonic,#hitMsg{position:fixed;left:50%;transform:translateX(-50%);font-weight:bold;pointer-events:none;display:none}
-#warn{top:18%;color:#ff4747;font-size:20px;text-shadow:0 0 10px #f00;animation:blink .35s infinite alternate}
-#stallWarn{top:24%;color:#ffae42;font-size:19px;text-shadow:0 0 10px #f80;animation:blink .4s infinite alternate}
-#sonic{top:30%;color:#aef2ff;font-size:19px;text-shadow:0 0 14px #5ce1ff;letter-spacing:2px}
-#hitMsg{top:38%;font-size:16px;text-shadow:0 0 8px #000}
+#leadDot{position:fixed;width:calc(18px * var(--ui));height:calc(18px * var(--ui));margin:calc(-9px * var(--ui)) 0 0 calc(-9px * var(--ui));border:1.8px dashed #ffe45c;border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 6px #ffe45c88}
+#tgtArrow{position:fixed;width:0;height:0;border-left:calc(9px * var(--ui)) solid transparent;border-right:calc(9px * var(--ui)) solid transparent;border-bottom:calc(18px * var(--ui)) solid #ffd54a;pointer-events:none;display:none;filter:drop-shadow(0 0 5px #ffd54a)}
+#warn,#stallWarn,#sonic,#hitMsg{position:fixed;left:50%;transform:translateX(-50%);font-weight:700;pointer-events:none;display:none;letter-spacing:2px;padding:calc(3px * var(--ui)) calc(14px * var(--ui));text-transform:uppercase;white-space:nowrap}
+#warn{top:19%;color:#ff4747;font-size:calc(17px * var(--ui));background:rgba(40,0,0,.45);border-top:1.5px solid #ff4747;border-bottom:1.5px solid #ff4747;text-shadow:0 0 10px #f00;animation:blink .35s infinite alternate}
+#stallWarn{top:25%;color:#ffae42;font-size:calc(16px * var(--ui));background:rgba(40,22,0,.45);border-top:1.5px solid #ffae42;border-bottom:1.5px solid #ffae42;text-shadow:0 0 10px #f80;animation:blink .4s infinite alternate}
+#sonic{top:31%;color:#aef2ff;font-size:calc(16px * var(--ui));background:rgba(0,30,44,.42);border-top:1px solid #5ce1ff;border-bottom:1px solid #5ce1ff;text-shadow:0 0 14px #5ce1ff}
+#hitMsg{top:37%;font-size:calc(15px * var(--ui));background:rgba(4,16,10,.55);border-left:2px solid currentColor;border-right:2px solid currentColor;text-shadow:0 0 8px #000}
 @keyframes blink{from{opacity:1}to{opacity:.25}}
-/* 正上方無線電通話欄 (含動態聲波) */
-#radio{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(540px,62vw);background:#071524dd;border:1px solid #4dff9166;border-left:4px solid #ffd54a;padding:6px 10px;font-size:12.5px;display:none;align-items:center;gap:10px;z-index:5;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
-.wave{display:flex;align-items:center;gap:2px;height:18px;flex-shrink:0}
-.wave i{width:3px;height:6px;background:#4dff91;animation:wv .55s infinite ease-in-out alternate}
+@keyframes lockPulse{from{transform:rotate(45deg) scale(.86);opacity:.95}to{transform:rotate(45deg) scale(1.06);opacity:.45}}
+/* 頂端羅盤下方無線電通話欄 (含動態聲波) */
+#radio{position:fixed;top:calc(42px * var(--ui));left:50%;transform:translateX(-50%);width:min(calc(540px * var(--ui)),68vw);background:#061422dd;border:1px solid #4dff9166;border-left:4px solid #ffd54a;padding:calc(5px * var(--ui)) calc(10px * var(--ui));font-size:calc(12px * var(--ui));display:none;align-items:center;gap:calc(10px * var(--ui));z-index:5;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+.wave{display:flex;align-items:center;gap:2px;height:calc(16px * var(--ui));flex-shrink:0}
+.wave i{width:3px;height:5px;background:#4dff91;animation:wv .55s infinite ease-in-out alternate}
 .wave i:nth-child(2){animation-delay:.12s}.wave i:nth-child(3){animation-delay:.24s}.wave i:nth-child(4){animation-delay:.36s}
-@keyframes wv{from{height:4px}to{height:17px}}
+@keyframes wv{from{height:4px}to{height:15px}}
 #radio .spk{color:#ffd54a;font-weight:bold;margin-right:6px}#radio .eu{color:#7fb3ff}
-#ctrlHint{position:fixed;bottom:10px;left:14px;color:#8ee8b0;font-size:11.5px;text-shadow:0 0 4px #000}
-/* 目標分級框 */
+#ctrlHint{position:fixed;bottom:calc(10px * var(--ui));left:calc(14px * var(--ui));color:#8ee8b0;font-size:calc(11px * var(--ui));text-shadow:0 0 4px #000}
+/* 分層減噪目標分級框 */
 #targets{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-.tbox{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:1.5px solid #4dff91;font-size:10px;color:#4dff91;text-shadow:0 0 4px #000;pointer-events:auto;cursor:pointer}
-.tbox.tgt{border-color:#ff5e5e;color:#ff8a8a}
-.tbox.sec{border-color:#4dff91;color:#7dffab}
-.tbox.prim{border-width:2.5px;box-shadow:0 0 8px #ffd54a88}
-.tbox.lock{border-color:#ffd54a!important;color:#ffd54a!important;box-shadow:0 0 12px #ffd54aaa}
-.tbox.boss{width:60px;height:60px;margin:-30px 0 0 -30px}
-.tbox span{position:absolute;top:-15px;left:0;white-space:nowrap}
-.tbox i{position:absolute;bottom:-14px;left:0;font-style:normal;white-space:nowrap}
-/* 頂部功能按鈕 */
-#topBtns{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:6;display:none;gap:6px}
+.tbox{position:absolute;font-size:calc(10px * var(--ui));text-shadow:0 0 4px #000;pointer-events:auto;cursor:pointer}
+.tbox.tgt{--tc:#ff5e5e;color:#ff9494}
+.tbox.sec{--tc:#4dff91;color:#7dffab}
+.tbox.full{width:calc(48px * var(--ui));height:calc(48px * var(--ui));margin:calc(-24px * var(--ui)) 0 0 calc(-24px * var(--ui));border:none;background:
+  linear-gradient(var(--tc),var(--tc)) left top/calc(11px * var(--ui)) calc(2px * var(--ui)) no-repeat,
+  linear-gradient(var(--tc),var(--tc)) left top/calc(2px * var(--ui)) calc(11px * var(--ui)) no-repeat,
+  linear-gradient(var(--tc),var(--tc)) right top/calc(11px * var(--ui)) calc(2px * var(--ui)) no-repeat,
+  linear-gradient(var(--tc),var(--tc)) right top/calc(2px * var(--ui)) calc(11px * var(--ui)) no-repeat,
+  linear-gradient(var(--tc),var(--tc)) left bottom/calc(11px * var(--ui)) calc(2px * var(--ui)) no-repeat,
+  linear-gradient(var(--tc),var(--tc)) left bottom/calc(2px * var(--ui)) calc(11px * var(--ui)) no-repeat,
+  linear-gradient(var(--tc),var(--tc)) right bottom/calc(11px * var(--ui)) calc(2px * var(--ui)) no-repeat,
+  linear-gradient(var(--tc),var(--tc)) right bottom/calc(2px * var(--ui)) calc(11px * var(--ui)) no-repeat}
+.tbox.full.boss{width:calc(60px * var(--ui));height:calc(60px * var(--ui));margin:calc(-30px * var(--ui)) 0 0 calc(-30px * var(--ui))}
+.tbox.full.prim{--tc:#ffd54a;color:#ffe285;filter:drop-shadow(0 0 5px #ffd54a88)}
+.tbox.full.lock{--tc:#ff3e3e;color:#ffdb58;filter:drop-shadow(0 0 8px #ff3e3eaa)}
+.tbox.full.lock::after{content:'';position:absolute;left:50%;top:50%;width:calc(24px * var(--ui));height:calc(24px * var(--ui));margin:calc(-12px * var(--ui)) 0 0 calc(-12px * var(--ui));border:1.8px solid #ffd54a;transform:rotate(45deg);animation:lockPulse .32s infinite alternate;pointer-events:none}
+.tbox.full span{position:absolute;top:calc(-16px * var(--ui));left:0;white-space:nowrap;font-weight:bold}
+.tbox.full .thp{position:absolute;bottom:calc(-6px * var(--ui));left:0;right:0;height:calc(3px * var(--ui));background:#000a;border:1px solid #ffffff33;overflow:hidden}
+.tbox.full .thp i{position:static;display:block;height:100%;background:var(--tc)}
+.tbox.full > i{position:absolute;bottom:calc(-19px * var(--ui));left:0;font-style:normal;white-space:nowrap}
+.tbox.mini{width:calc(18px * var(--ui));height:calc(18px * var(--ui));margin:calc(-9px * var(--ui)) 0 0 calc(-9px * var(--ui));border:1.2px solid var(--tc);opacity:.78;transform:rotate(45deg)}
+.tbox.mini span{position:absolute;top:calc(-15px * var(--ui));left:50%;transform:translate(-50%,-1px) rotate(-45deg);font-size:calc(9px * var(--ui));white-space:nowrap;font-weight:600}
+.tbox.ally.mini{--tc:#66ccff;width:calc(16px * var(--ui));height:calc(16px * var(--ui));margin:calc(-8px * var(--ui)) 0 0 calc(-8px * var(--ui));border:1px solid #66ccff;color:#8ae0ff;pointer-events:none;cursor:default;opacity:.75;transform:none;box-shadow:0 0 5px #38b6ff44}
+.tbox.ally.mini span{position:absolute;top:calc(-14px * var(--ui));left:50%;transform:translateX(-50%);font-size:calc(8.5px * var(--ui));white-space:nowrap}
+.tbox.ally.repair{border-style:dashed;border-color:#ffae42;color:#ffd08a;opacity:.92}
+.tbox.ally.rtb{opacity:.5;border-style:dotted}
+/* 底部功能按鈕 */
+#topBtns{position:fixed;bottom:calc(10px * var(--ui));left:50%;transform:translateX(-50%) scale(var(--ui));transform-origin:bottom center;z-index:6;display:none;gap:6px}
 #topBtns button{pointer-events:auto;background:#081629cc;border:1px solid #4dff9166;color:#4dff91;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}
-/* 軍事科技藍黑機庫與選單 */
+/* 軍事科技藍黑機庫與選單（隨 --menu-ui 動態縮放） */
 .overlay{position:fixed;inset:0;background:radial-gradient(circle at top,#102544,#040914);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
-.card{max-width:920px;width:100%;max-height:94vh;overflow:auto;background:#0a1628ee;border:1px solid #3c6fb8;border-top:3px solid #ffd54a;padding:18px 20px;box-shadow:0 0 36px #000c;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
-.card h1{margin:0;font-size:24px;color:#8cc0ff;letter-spacing:1px}
-.card h2{margin:12px 0 6px;font-size:13.5px;color:#ffd54a;border-bottom:1px solid #26426d;padding-bottom:3px}
-.hangarGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.card{max-width:min(calc(920px * var(--menu-ui)),95vw);width:100%;max-height:94vh;overflow:auto;background:#0a1628ee;border:1px solid #3c6fb8;border-top:3px solid #ffd54a;padding:calc(18px * var(--menu-ui)) calc(20px * var(--menu-ui));font-size:calc(13px * var(--menu-ui));box-shadow:0 0 36px #000c;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.card h1{margin:0;font-size:calc(24px * var(--menu-ui));color:#8cc0ff;letter-spacing:1px}
+.card h2{margin:calc(12px * var(--menu-ui)) 0 calc(6px * var(--menu-ui));font-size:calc(13.5px * var(--menu-ui));color:#ffd54a;border-bottom:1px solid #26426d;padding-bottom:3px}
+.hangarGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:calc(14px * var(--menu-ui))}
 @media(max-width:740px){.hangarGrid{grid-template-columns:1fr}}
-.acGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.acCard{background:#0f203a;border:1px solid #355a94;color:#e6f0ff;padding:8px;cursor:pointer;text-align:center;font-family:inherit}
+.acGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(8px * var(--menu-ui))}
+.acCard{background:#0f203a;border:1px solid #355a94;color:#e6f0ff;padding:calc(8px * var(--menu-ui));cursor:pointer;text-align:center;font-family:inherit}
 .acCard.sel{border-color:#ffd54a;background:#1a3660;box-shadow:0 0 10px #ffd54a66}
 .acCard.locked{opacity:.42;cursor:not-allowed}
-.acSvg svg{width:100%;height:58px;display:block}
-.acName{font-weight:bold;font-size:13.5px;margin-top:2px}
-.srow{display:grid;grid-template-columns:42px 1fr 28px;align-items:center;gap:6px;margin:3px 0;font-size:12px}
-.sbar{height:8px;background:#050c17;position:relative;overflow:hidden;border:1px solid #254066}
+.acSvg svg{width:100%;height:calc(58px * var(--menu-ui));display:block}
+.acName{font-weight:bold;font-size:calc(13.5px * var(--menu-ui));margin-top:2px}
+.srow{display:grid;grid-template-columns:calc(42px * var(--menu-ui)) 1fr calc(28px * var(--menu-ui));align-items:center;gap:6px;margin:3px 0;font-size:calc(12px * var(--menu-ui))}
+.sbar{height:calc(8px * var(--menu-ui));background:#050c17;position:relative;overflow:hidden;border:1px solid #254066}
 .sbar .b{position:absolute;top:0;bottom:0;left:0;background:#5da0ff}
 .sbar .g{position:absolute;top:0;bottom:0;background:#4dff91}
-.spBadge{display:inline-block;background:#142c4f;border:1px solid #4877bd;padding:3px 7px;margin:2px 4px 2px 0;font-size:11.5px}
+.spBadge{display:inline-block;background:#142c4f;border:1px solid #4877bd;padding:3px 7px;margin:2px 4px 2px 0;font-size:calc(11.5px * var(--menu-ui))}
 .spBadge.dim{opacity:.6;border-style:dashed}
-.partGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.partBtn{background:#0f203a;border:1px solid #355a94;color:#e6f0ff;padding:6px 8px;text-align:left;cursor:pointer;font-family:inherit;font-size:12px}
+.partGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:calc(6px * var(--menu-ui))}
+.partBtn{background:#0f203a;border:1px solid #355a94;color:#e6f0ff;padding:calc(6px * var(--menu-ui)) calc(8px * var(--menu-ui));text-align:left;cursor:pointer;font-family:inherit;font-size:calc(12px * var(--menu-ui))}
 .partBtn.sel{border-color:#4dff91;background:#13382e;box-shadow:0 0 6px #4dff9155}
 .partBtn:disabled{opacity:.38;cursor:not-allowed}
-.btn{background:#1a345c;border:1px solid #4f7ec0;color:#fff;padding:8px 12px;cursor:pointer;font-family:inherit;font-size:13px}
+.btn{background:#1a345c;border:1px solid #4f7ec0;color:#fff;padding:calc(8px * var(--menu-ui)) calc(12px * var(--menu-ui));cursor:pointer;font-family:inherit;font-size:calc(13px * var(--menu-ui))}
 .btn:hover:not(:disabled){background:#274c82}
 .btn.sel{border-color:#ffd54a;background:#244472;box-shadow:0 0 8px #ffd54a77}
-.smBtn{padding:2px 8px;font-size:11.5px;margin-left:6px}
-.sm{color:#9ab4d6;font-size:11.5px}
+.smBtn{padding:2px 8px;font-size:calc(11.5px * var(--menu-ui));margin-left:6px}
+.sm{color:#9ab4d6;font-size:calc(11.5px * var(--menu-ui))}
 .rowBtns{display:flex;gap:6px;flex-wrap:wrap}
 .rowBtns .btn{flex:1}
-/* 移動端橫屏最佳化排版 */
+/* 移動端橫屏最佳化排版（隨 --mob-ui 動態縮放） */
 #rotHint{position:fixed;top:0;left:0;right:0;background:#ffd54a;color:#071224;text-align:center;font-size:12px;font-weight:bold;padding:4px;z-index:20;display:none}
 @media(orientation:portrait) and (pointer:coarse){#rotHint{display:block}}
 #mobileCtrl{position:fixed;inset:0;pointer-events:none;z-index:4;display:none}
-#joyBase{position:absolute;bottom:20px;left:20px;width:118px;height:118px;border-radius:50%;border:2px solid #4dff9166;background:#071b1266;pointer-events:auto;touch-action:none}
+#joyBase{position:absolute;bottom:calc(18px * var(--mob-ui));left:calc(18px * var(--mob-ui));width:118px;height:118px;border-radius:50%;border:2px solid #4dff9166;background:#071b1266;pointer-events:auto;touch-action:none;transform:scale(var(--mob-ui));transform-origin:bottom left}
 #joyStick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#4dff9188;border:2px solid #d8ffe8}
-#thrPair{position:absolute;bottom:148px;left:20px;display:flex;gap:8px;pointer-events:auto}
+#thrPair{position:absolute;bottom:calc(146px * var(--mob-ui));left:calc(18px * var(--mob-ui));display:flex;gap:8px;pointer-events:auto;transform:scale(var(--mob-ui));transform-origin:bottom left}
 #thrPair .mbtn{width:56px;height:42px;border-radius:8px;font-size:11.5px}
-#mArc{position:absolute;bottom:18px;right:18px;width:210px;height:175px;pointer-events:none}
+#mArc{position:absolute;bottom:calc(16px * var(--mob-ui));right:calc(16px * var(--mob-ui));width:210px;height:175px;pointer-events:none;transform:scale(var(--mob-ui));transform-origin:bottom right}
 #mArc .mbtn{position:absolute;pointer-events:auto}
 .mbtn{border-radius:50%;border:2px solid #4dff9188;background:#092116aa;color:#d8ffe8;font-family:inherit;font-size:12px;font-weight:bold;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center}
 .mbtn:active,.mbtn.on{background:#4dff9166;border-color:#fff}
@@ -113,6 +171,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 
 <div id="hud" style="display:none">
   <div id="targets"></div>
+  <div id="compassBox"><canvas id="compassCanvas" width="320" height="28"></canvas></div>
+  <div id="spdTape"><canvas id="spdCanvas" width="76" height="190"></canvas></div>
+  <div id="altTape"><canvas id="altCanvas" width="76" height="190"></canvas></div>
+  <svg id="mslArc" viewBox="0 0 190 190">
+    <path d="M 55 24 A 82 82 0 0 1 135 24" fill="none" stroke="#ff3b3b" stroke-width="4" stroke-linecap="round"/>
+    <polygon points="95,4 87,18 103,18" fill="#ff3b3b"/>
+  </svg>
   <svg id="crosshair" viewBox="0 0 40 40">
     <circle cx="20" cy="20" r="14" fill="none" stroke="#4dff91" stroke-width="1.2" stroke-dasharray="5 4"/>
     <line x1="20" y1="2" x2="20" y2="9" stroke="#4dff91" stroke-width="1.4"/>
@@ -121,28 +186,41 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
     <line x1="31" y1="20" x2="38" y2="20" stroke="#4dff91" stroke-width="1.4"/>
     <circle cx="20" cy="20" r="1.8" fill="#4dff91"/>
   </svg>
+  <svg id="hitMarker" viewBox="0 0 34 34">
+    <line x1="5" y1="5" x2="12" y2="12" stroke="#ffe45c" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="29" y1="5" x2="22" y2="12" stroke="#ffe45c" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="5" y1="29" x2="12" y2="22" stroke="#ffe45c" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="29" y1="29" x2="22" y2="22" stroke="#ffe45c" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>
   <div id="aimDot"></div>
   <div id="leadDot"></div>
   <div id="tgtArrow"></div>
-  <div id="warn">⚠ MISSILE ALERT · 按 F / 干擾彈</div>
-  <div id="stallWarn">⚠ STALL · 速度過低，請加速</div>
-  <div id="sonic">⚡ SONIC BOOM · 突破音障</div>
+  <div id="warn">MISSILE ALERT · FLARE [F]</div>
+  <div id="stallWarn">STALL WARNING</div>
+  <div id="sonic">MACH 1 · SONIC BOOM</div>
   <div id="hitMsg"></div>
 
   <div id="tl" class="hpanel">
-    <div>MISSION 01 · 基輔黎明</div>
-    <div>剩餘 TGT <b id="hLeft">0</b></div>
-    <div>SPEED <b id="hSpd">1120</b> km/h <small id="hMach">(M 0.91)</small></div>
-    <div>ALT <b id="hAlt">1100</b> M · HP <b id="hHp">100</b>%</div>
+    <div style="font-weight:bold;letter-spacing:.5px">MISSION 01 · 基輔黎明</div>
+    <div>TGT <b id="hLeft">0</b> · ALLY <b id="hAlly" style="color:#66ccff">4/4</b></div>
   </div>
 
   <div id="tr" class="hpanel">
     <div>SCORE <b id="hScore">0</b> · 迷因 <b id="hMeme">0</b></div>
-    <div id="radar"><canvas id="radarCanvas" width="112" height="112"></canvas></div>
+    <div id="radar" onclick="cycleRadarZoom()" title="點擊或按 M 切換雷達縮放">
+      <canvas id="radarCanvas" width="144" height="144"></canvas>
+      <div id="radarZoomTag">2KM [M]</div>
+    </div>
   </div>
 
-  <div id="wepRack"></div>
-  <div id="ctrlHint">滑鼠鎖定 · 左鍵機砲 · 右鍵/空白鍵發射 · Q 切武 · Tab 換目標/長按追視 · W/S 加減速(轉彎按S高G) · F 干擾 · P 暫停</div>
+  <div id="acHudPanel">
+    <div id="dmgBox" class="ok">
+      <div id="dmgSvg"></div>
+      <div>HP <b id="hHp">100</b>%</div>
+    </div>
+    <div id="wepRack"></div>
+  </div>
+  <div id="ctrlHint">滑鼠引導 · 左鍵機砲 · 右鍵/空白鍵發射 · Q 切武 · Tab 換目標/長按追視 · W/S 加減速(轉彎按S高G) · F 干擾 · M 雷達縮放 · P 暫停</div>
 </div>
 
 <div id="radio"><div class="wave"><i></i><i></i><i></i><i></i></div><div><span class="spk" id="rSpk"></span><span id="rTxt"></span></div></div>
@@ -239,7 +317,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
   </div>
 </div>
 
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-<script>/*BUNDLE*/</script>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+/*BUNDLE*/
+Object.assign(window, {
+  togglePause, toggleCtrlMode, toggleMute, toggleShowcase,
+  pickAircraft, togglePart, pickDiff, launchMission,
+  setPaused, playAfterActionCutscene, backToHangar,
+  cycleRadarZoom, pickTargetByIdx, Cutscene
+});
+</script>
 </body>
 </html>
